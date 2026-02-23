@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Matrix</title>
+    <style>
+        :root {
+            --neon-teal: #14b8a6;
+            --glass-bg: rgba(15, 23, 42, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #f8fafc;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        
+        body { 
+            background: radial-gradient(circle at top right, #0f172a, #000);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { font-size: 1.2rem; letter-spacing: 4px; text-transform: uppercase; color: var(--neon-teal); }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            text-decoration: none;
+            color: white;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            min-height: 140px;
+        }
+
+        .card:hover {
+            border-color: var(--neon-teal);
+            transform: translateY(-5px);
+            background: rgba(20, 184, 166, 0.1);
+        }
+
+        .card-title { font-size: 0.9rem; font-weight: 600; letter-spacing: 1px; }
+        .card-url { font-size: 0.7rem; opacity: 0.4; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+
+        .btn-add {
+            background: var(--neon-teal);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+        }
+
+        /* MODAL */
+        #modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: #0f172a;
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid var(--neon-teal);
+            width: 350px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: white;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--neon-teal);
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Resource Matrix</h1>
+        <button class="btn-add" onclick="toggleModal(true)">+ Add Resource</button>
+    </header>
+
+    <div class="matrix-grid" id="matrix"></div>
+
+    <div id="modal">
+        <div class="modal-content">
+            <h2 style="font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 10px;">NEW NODE</h2>
+            <input type="text" id="nodeName" placeholder="Node Name (e.g. GitHub)">
+            <input type="text" id="nodeUrl" placeholder="URL (https://...)">
+            <button class="save-btn" onclick="addNode()">Sync to Matrix</button>
+            <button onclick="toggleModal(false)" style="background:none; border:none; color:gray; width:100%; margin-top:15px; cursor:pointer; font-size: 0.7rem;">CANCEL</button>
+        </div>
+    </div>
+
+    <script>
+        let nodes = JSON.parse(localStorage.getItem('link_matrix_nodes')) || [];
+
+        function renderMatrix() {
+            const matrix = document.getElementById('matrix');
+            matrix.innerHTML = nodes.map((node, i) => `
+                <a href="${node.url}" target="_blank" class="card" oncontextmenu="deleteNode(event, ${i})">
+                    <div class="card-title">${node.name.toUpperCase()}</div>
+                    <div class="card-url">${node.url.replace('https://', '')}</div>
+                </a>
+            `).join('');
+        }
+
+        function toggleModal(show) {
+            document.getElementById('modal').style.display = show ? 'flex' : 'none';
+        }
+
+        function addNode() {
+            const name = document.getElementById('nodeName').value;
+            const url = document.getElementById('nodeUrl').value;
+            
+            if (name && url) {
+                nodes.push({ name, url });
+                localStorage.setItem('link_matrix_nodes', JSON.stringify(nodes));
+                renderMatrix();
+                toggleModal(false);
+                document.getElementById('nodeName').value = '';
+                document.getElementById('nodeUrl').value = '';
+            }
+        }
+
+        function deleteNode(e, index) {
+            e.preventDefault();
+            if (confirm('Sever this node?')) {
+                nodes.splice(index, 1);
+                localStorage.setItem('link_matrix_nodes', JSON.stringify(nodes));
+                renderMatrix();
+            }
+        }
+
+        renderMatrix();
+    </script>
+</body>
+</html>
